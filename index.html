@@ -589,10 +589,128 @@
         const hl = (s) => '<span class="hl">' + esc(s) + '</span>';
         const lines = (s) => String(s || '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
 
+        /* ---------- مشتركات الخطابات ---------- */
+        const ml = (s) => esc(s).replace(/\r?\n/g, '<br>');
+        const hlm = (s) => '<span class="hl">' + ml(s) + '</span>';
+        const PARTNERSHIP = 'انطلاقاً من مبدأ الشراكة التربوية بين الأسرة والمدرسة، وحرصاً من إدارة المدرسة والتوجيه الطلابي ';
+        const WARN = ['بدون إنذار', 'الإنذار الأول', 'الإنذار الثاني', 'الإنذار الثالث'];
+        const warnField = { id: 'warning', label: 'درجة الإشعار', type: 'select', options: WARN };
+        const warnLevel = (v) => Math.max(0, WARN.indexOf(v.warning));
+        const warnSuffix = (v) => (warnLevel(v) ? ' (' + v.warning + ')' : '');
+        const DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس'];
+
+        const ABSENCE_CLOSING = [
+            'لذا نأمل منكم التكرم بمتابعة ابنكم والتأكيد عليه بالانتظام في الحضور، وتزويد المدرسة بما يثبت عذره متى تغيّب، والتواصل مع التوجيه الطلابي لمعالجة أي ظرف قد يحول دون حضوره، شاكرين ومقدرين لكم كريم تعاونكم.',
+            'وهذا إشعار بالإنذار الأول بشأن الغياب؛ لذا نأمل منكم التكرم بمتابعة ابنكم والتأكيد عليه بالانتظام في الحضور، وتزويد المدرسة بما يثبت عذره، والتواصل مع التوجيه الطلابي لتلافي تكرار الغياب، شاكرين ومقدرين لكم حسن تعاونكم.',
+            'ونظراً لتكرر غيابه بعد الإنذار الأول، فهذا إشعار بالإنذار الثاني؛ ونرجو منكم التكرم بمراجعة التوجيه الطلابي في أقرب وقت لبحث أسباب الغياب والاتفاق على ما يكفل انتظام ابنكم في الحضور حفاظاً على مستواه الدراسي، شاكرين ومقدرين لكم تعاونكم.',
+            'وحيث استمر غيابه رغم الإنذارين السابقين، فهذا إشعار بالإنذار الثالث؛ ونرجو منكم الحضور إلى المدرسة بصفة عاجلة لمقابلة التوجيه الطلابي وإدارة المدرسة لبحث أسباب الغياب والاتفاق على ما يضمن انتظام ابنكم، وللمدرسة بعد ذلك اتخاذ ما تقتضيه الأنظمة والتعليمات المعمول بها، سائلين الله له التوفيق ولكم العون.'
+        ];
+        const TARDINESS_CLOSING = [
+            'لذا نأمل منكم التكرم بمتابعة ابنكم والتأكيد عليه بالحضور في الوقت المحدد، لما للتأخر الصباحي من أثر على تحصيله وانضباطه وفوات الحصة الأولى عليه، والتواصل مع التوجيه الطلابي عند الحاجة، شاكرين ومقدرين لكم كريم تعاونكم.',
+            'وهذا إشعار بالإنذار الأول بشأن التأخر الصباحي؛ لذا نأمل منكم التكرم بمتابعة ابنكم والتأكيد عليه بالحضور في الوقت المحدد حفاظاً على تحصيله وانضباطه، والتواصل مع التوجيه الطلابي لتلافي تكرار التأخر، شاكرين ومقدرين لكم حسن تعاونكم.',
+            'ونظراً لتكرر تأخره بعد الإنذار الأول، فهذا إشعار بالإنذار الثاني؛ ونرجو منكم التكرم بمراجعة التوجيه الطلابي في أقرب وقت لبحث أسباب التأخر والاتفاق على ما يكفل التزام ابنكم بالحضور في الوقت المحدد، شاكرين ومقدرين لكم تعاونكم.',
+            'وحيث استمر تأخره رغم الإنذارين السابقين، فهذا إشعار بالإنذار الثالث؛ ونرجو منكم الحضور إلى المدرسة بصفة عاجلة لمقابلة التوجيه الطلابي وإدارة المدرسة لبحث أسباب التأخر والاتفاق على ما يضمن التزام ابنكم، وللمدرسة بعد ذلك اتخاذ ما تقتضيه الأنظمة والتعليمات المعمول بها، سائلين الله له التوفيق ولكم العون.'
+        ];
+
         /* ---------- تعريف التقارير ----------
-           كل تقرير: id, group, title, docTitle, fields[], body(v,s), table?(v,s), closing(v,s)
-           v = قيم النموذج، s = الطالب {name, cls, detail} */
+           كل تقرير: id, group, title, docTitle (نص أو دالة (v,s)), fields[], body(v,s), table?(v,s), closing(v,s)
+           v = قيم النموذج، s = الطالب {name, cls, detail}
+           table: {head?: string[], caption?: string, rows: string[][], widths?: number[]} */
         const REPORTS = [
+            {
+                id: 'absence',
+                group: 'الغياب',
+                title: 'إشعار غياب',
+                fileLabel: 'إشعار غياب',
+                docTitle: (v) => 'إشعار ولي أمر طالب بالغياب' + warnSuffix(v),
+                fields: [
+                    { id: 'days', label: 'أيام الغياب (تواريخ أو عدد الأيام)', type: 'text', placeholder: 'مثال: يوم الأحد 1448/6/10 هـ', perStudent: true },
+                    { id: 'excuse', label: 'نوع الغياب', type: 'select', options: ['بدون عذر', 'بعذر'] },
+                    warnField
+                ],
+                body: (v, s) => [
+                    PARTNERSHIP + 'على انتظام الطلاب في الدراسة وتهيئة أفضل الظروف لتحصيلهم؛ نود إشعاركم بأن ابنكم قد تغيّب عن المدرسة خلال الفصل الدراسي ' + hl(v.semester) + ' للعام الدراسي ' + hl(v.academicYear) + '، وذلك في الأيام الآتية: ' + hl(s.detail) + '.',
+                    v.excuse === 'بعذر'
+                        ? 'وقد سُجّل هذا الغياب ' + hl('بعذر') + ' بناءً على ما ورد إلى المدرسة، ونشكر لكم حرصكم على إبلاغنا.'
+                        : 'وقد سُجّل هذا الغياب ' + hl('بدون عذر') + ' إذ لم يرد إلى المدرسة ما يبرره.'
+                ],
+                closing: (v) => ABSENCE_CLOSING[warnLevel(v)]
+            },
+            {
+                id: 'tardiness',
+                group: 'التأخر الصباحي',
+                title: 'إشعار تأخر صباحي',
+                fileLabel: 'إشعار تأخر صباحي',
+                docTitle: (v) => 'إشعار ولي أمر طالب بالتأخر الصباحي' + warnSuffix(v),
+                fields: [
+                    { id: 'times', label: 'عدد مرات التأخر', type: 'text', placeholder: 'مثال: 4', perStudent: true },
+                    { id: 'dates', label: 'تواريخ التأخر (سطر لكل تاريخ)', type: 'textarea', optional: true },
+                    warnField
+                ],
+                body: (v, s) => [
+                    PARTNERSHIP + 'على انضباط الطلاب والتزامهم بالحضور في بداية اليوم الدراسي؛ نود إشعاركم بأن ابنكم قد تأخر عن الحضور إلى المدرسة صباحاً خلال الفصل الدراسي ' + hl(v.semester) + ' للعام الدراسي ' + hl(v.academicYear) + '، وقد بلغ عدد مرات تأخره: ' + hl(s.detail) + (lines(v.dates).length ? '، وذلك في التواريخ الموضحة أدناه:' : '.')
+                ],
+                table: (v) => {
+                    const d = lines(v.dates);
+                    if (!d.length) return null;
+                    const rows = [];
+                    for (let i = 0; i < d.length; i += 4) { const r = d.slice(i, i + 4); while (r.length < 4) r.push(''); rows.push(r); }
+                    return { caption: 'تواريخ التأخر الصباحي', rows, widths: [25, 25, 25, 25] };
+                },
+                closing: (v) => TARDINESS_CLOSING[warnLevel(v)]
+            },
+            {
+                id: 'behavior',
+                group: 'السلوك',
+                title: 'مخالفة سلوكية',
+                fileLabel: 'إشعار مخالفة سلوكية',
+                docTitle: 'إشعار ولي أمر طالب بمخالفة سلوكية',
+                fields: [
+                    { id: 'incidentDate', label: 'تاريخ الواقعة', type: 'text', placeholder: 'مثال: 1448/6/12 هـ' },
+                    { id: 'incident', label: 'وصف المخالفة', type: 'textarea' },
+                    { id: 'action', label: 'الإجراء المتخذ', type: 'textarea' }
+                ],
+                body: (v) => [
+                    PARTNERSHIP + 'على تقويم سلوك الطلاب وتنشئتهم على القيم والانضباط؛ نود إشعاركم بأنه قد لوحظ على ابنكم بتاريخ ' + hl(v.incidentDate) + ' ما يلي:',
+                    hlm(v.incident),
+                    'وقد تم التعامل مع الحالة وفق الإجراء الآتي: ' + hlm(v.action)
+                ],
+                closing: () => 'ونأمل منكم التكرم بمناقشة ابنكم في الأمر وتوجيهه، والتعاون مع التوجيه الطلابي بما يعزز التزامه بالسلوك القويم والانضباط المدرسي، شاكرين ومقدرين لكم حسن تعاونكم واهتمامكم.'
+            },
+            {
+                id: 'summons',
+                group: 'التواصل',
+                title: 'استدعاء ولي أمر',
+                fileLabel: 'استدعاء ولي أمر',
+                docTitle: 'استدعاء ولي أمر طالب',
+                fields: [
+                    { id: 'visitDay', label: 'يوم الحضور', type: 'select', options: DAYS },
+                    { id: 'visitDate', label: 'تاريخ الحضور', type: 'text', placeholder: 'مثال: 1448/6/20 هـ' },
+                    { id: 'visitTime', label: 'وقت الحضور', type: 'text', placeholder: 'مثال: 7:30 صباحاً' },
+                    { id: 'reason', label: 'سبب الاستدعاء', type: 'textarea' }
+                ],
+                body: (v) => [
+                    PARTNERSHIP + 'على مصلحة ابنكم ومتابعة شأنه؛ نأمل منكم التكرم بالحضور إلى المدرسة لمقابلة الموجه الطلابي وذلك يوم ' + hl(v.visitDay) + ' الموافق ' + hl(v.visitDate) + ' في تمام الساعة ' + hl(v.visitTime) + '، وذلك بخصوص:',
+                    hlm(v.reason)
+                ],
+                closing: () => 'ونظراً لأهمية الموضوع، نأمل منكم التكرم بالحضور في الموعد المحدد، وفي حال تعذّر ذلك يرجى التواصل مع المدرسة لتحديد موعد بديل يناسبكم، شاكرين ومقدرين لكم كريم تعاونكم.'
+            },
+            {
+                id: 'appreciation',
+                group: 'التقدير',
+                title: 'شكر وتقدير',
+                fileLabel: 'شكر وتقدير',
+                docTitle: 'شكر وتقدير',
+                fields: [
+                    { id: 'reason', label: 'سبب الشكر والتقدير (التميز الدراسي أو السلوكي)', type: 'textarea' }
+                ],
+                body: (v) => [
+                    'يسرّ إدارة المدرسة والتوجيه الطلابي أن تتقدم إليكم بخالص الشكر والتقدير على ما يبذله ابنكم من جهد وتميّز، وقد تجلّى ذلك في:',
+                    hlm(v.reason),
+                    'وإنّ هذا التميّز ثمرة لمتابعتكم واهتمامكم وحسن تربيتكم، وهو ما نعتزّ به ونثمّنه.'
+                ],
+                closing: () => 'سائلين الله لابنكم دوام التوفيق والسداد، ولكم موفور الصحة والعافية، وشاكرين لكم حسن تعاونكم وشراكتكم التربوية.'
+            },
             {
                 id: 'academic-delay',
                 group: 'الدراسي',
@@ -617,15 +735,17 @@
             const f = (k) => page.querySelector('[data-f="' + k + '"]');
             f('date').textContent = v.noticeDate || '';
             f('year').textContent = v.academicYear || '';
-            f('title').textContent = report.docTitle;
+            f('title').textContent = typeof report.docTitle === 'function' ? report.docTitle(v, student) : report.docTitle;
             f('name').textContent = student.name + (student.cls ? ' (' + student.cls + ')' : '');
             f('body').innerHTML = report.body(v, student).map((p) => '<p>' + p + '</p>').join('');
             const tbl = f('table');
             const t = report.table ? report.table(v, student) : null;
             if (t && t.rows.length) {
-                const trs = (cells, tag) => '<tr>' + cells.map((c, i) => '<' + tag + (tag === 'th' ? ' style="width:' + (i === 0 ? 18 : 82 / Math.max(1, cells.length - 1)) + '%;"' : '') + '>' + esc(c) + '</' + tag + '>').join('') + '</tr>';
-                tbl.querySelector('thead').innerHTML = trs(t.head, 'th');
-                tbl.querySelector('tbody').innerHTML = t.rows.map((r) => trs(r, 'td')).join('');
+                const n = t.rows[0].length;
+                const w = t.widths || (n === 1 ? [100] : [18, ...Array(n - 1).fill(82 / (n - 1))]);
+                const row = (cells, tag) => '<tr>' + cells.map((c, i) => '<' + tag + (tag === 'th' ? ' style="width:' + w[i] + '%;"' : '') + '>' + esc(c) + '</' + tag + '>').join('') + '</tr>';
+                tbl.querySelector('thead').innerHTML = t.caption ? '<tr><th colspan="' + n + '">' + esc(t.caption) + '</th></tr>' : row(t.head, 'th');
+                tbl.querySelector('tbody').innerHTML = t.rows.map((r) => row(r, 'td')).join('');
             } else {
                 tbl.remove();
             }
@@ -825,7 +945,7 @@
 
         function openReport(id) {
             currentReport = REPORTS.find((r) => r.id === id);
-            $('report-title').textContent = currentReport.docTitle;
+            $('report-title').textContent = currentReport.title;
             $('common-fields').replaceChildren(...COMMON_FIELDS.map(fieldEl));
             $('report-fields').replaceChildren(...currentReport.fields.map(fieldEl));
             $('batch-table').replaceChildren();

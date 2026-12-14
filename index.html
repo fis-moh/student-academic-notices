@@ -17,6 +17,7 @@
         }
     </script>
     <style>
+        [hidden] { display: none !important; }
         /* منع تكبير الخط التلقائي في iOS */
         html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
         body { background-color: #f3f4f6; font-family: 'Tajawal', sans-serif; margin: 0; padding: 0; }
@@ -114,72 +115,38 @@
 </head>
 <body class="antialiased">
 
-    <!-- 1. واجهة إدخال البيانات (تظهر في الموقع فقط) -->
-    <main class="no-print p-4 md:p-8 flex items-center justify-center" style="min-height: calc(100vh - 80px);">
+    <!-- 1. واجهة الموقع (لا تُطبع) -->
+    <main class="no-print p-4 md:p-8 flex justify-center">
         <div class="w-full max-w-3xl bg-white rounded-2xl shadow-xl border-t-4 border-emerald-700 p-6 md:p-10">
 
             <div class="text-center mb-8">
-                <h1 class="text-2xl md:text-3xl font-extrabold text-emerald-800 mb-2">نظام إصدار إشعارات التأخر الدراسي</h1>
+                <h1 class="text-2xl md:text-3xl font-extrabold text-emerald-800 mb-2">نظام تقارير التوجيه الطلابي</h1>
                 <p class="text-gray-500 font-medium text-sm md:text-base">مدرسة ابتدائية ومتوسطة وثانوية نعام — الإدارة العامة للتعليم بمنطقة الرياض</p>
             </div>
 
-            <form id="notice-form" class="space-y-6" onsubmit="event.preventDefault(); printOrSavePDF();">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-                    <div class="md:col-span-2">
-                        <label class="block text-sm font-bold text-gray-700 mb-1.5">اسم الطالب (ثلاثي أو رباعي) <span class="text-red-500">*</span></label>
-                        <input type="text" id="studentName" required placeholder="مثال: محمد عبدالله محمد" class="w-full border border-gray-300 rounded-xl p-3.5 focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 outline-none transition">
-                    </div>
-                    <div>
-                        <label class="block text-sm font-bold text-gray-700 mb-1.5">العام الدراسي</label>
-                        <input type="text" id="academicYear" value="1448 هـ" required class="w-full border border-gray-300 rounded-xl p-3 outline-none focus:ring-2 focus:ring-emerald-600 bg-gray-50">
-                    </div>
-                    <div>
-                        <label class="block text-sm font-bold text-gray-700 mb-1.5">تاريخ الإشعار</label>
-                        <input type="text" id="noticeDate" class="w-full border border-gray-300 rounded-xl p-3 outline-none focus:ring-2 focus:ring-emerald-600">
-                    </div>
-                    <div>
-                        <label class="block text-sm font-bold text-gray-700 mb-1.5">الفصل الدراسي</label>
-                        <select id="semester" class="w-full border border-gray-300 rounded-xl p-3 outline-none focus:ring-2 focus:ring-emerald-600 bg-white">
-                            <option value="الأول">الفصل الدراسي الأول</option>
-                            <option value="الثاني">الفصل الدراسي الثاني</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-bold text-gray-700 mb-1.5">الفترة التقويمية</label>
-                        <select id="period" class="w-full border border-gray-300 rounded-xl p-3 outline-none focus:ring-2 focus:ring-emerald-600 bg-white">
-                            <option value="الفترة الأولى">الفترة الأولى</option>
-                            <option value="الفترة الثانية">الفترة الثانية</option>
-                            <option value="منتصف الفصل">منتصف الفصل</option>
-                            <option value="نهاية الفصل">نهاية الفصل</option>
-                        </select>
-                    </div>
-                </div>
+            <!-- الشاشة الرئيسية: بطاقات التقارير -->
+            <section id="home">
+                <div id="home-groups" class="space-y-7"></div>
+            </section>
 
-                <div class="pt-5 border-t border-gray-100">
-                    <div class="flex justify-between items-center mb-4">
-                        <h2 class="text-base font-bold text-gray-800">المقررات التي لوحظ فيها تأخر دراسي <span class="text-red-500">*</span></h2>
-                        <button type="button" onclick="addSubjectField()" class="text-sm bg-emerald-50 text-emerald-700 px-4 py-2 rounded-xl hover:bg-emerald-100 transition font-bold flex items-center gap-1 border border-emerald-200">
-                            <span>+</span> إضافة مقرر آخر
-                        </button>
-                    </div>
-                    <div id="subjects-container" class="space-y-3">
-                        <div class="flex gap-2 subject-row items-center">
-                            <span class="subject-num w-9 h-9 rounded-xl bg-emerald-100 text-emerald-800 font-bold flex items-center justify-center shrink-0">1</span>
-                            <input type="text" placeholder="اسم المقرر الدراسي (مثال: الرياضيات)" class="subject-input w-full border border-gray-300 rounded-xl p-3 outline-none focus:ring-2 focus:ring-emerald-600">
-                            <button type="button" onclick="removeSubjectField(this)" class="px-4 py-3 bg-red-50 text-red-600 rounded-xl hover:bg-red-100 transition font-bold shrink-0">حذف</button>
-                        </div>
-                    </div>
+            <!-- نموذج التقرير المختار -->
+            <section id="report-view" hidden>
+                <div class="flex items-center justify-between gap-3 mb-6">
+                    <h2 id="report-title" class="text-xl font-extrabold text-emerald-800"></h2>
+                    <button type="button" id="back-btn" class="text-sm bg-gray-100 text-gray-700 px-4 py-2 rounded-xl hover:bg-gray-200 transition font-bold shrink-0">→ كل التقارير</button>
                 </div>
-
-                <div class="pt-4">
-                    <button type="submit" class="w-full bg-emerald-700 text-white font-bold text-lg py-4 rounded-xl hover:bg-emerald-800 shadow-lg transition flex justify-center items-center gap-3">
+                <form id="report-form" class="space-y-6" novalidate>
+                    <div id="common-fields" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+                    <div id="report-fields" class="space-y-5 pt-5 border-t border-gray-100"></div>
+                    <p id="message" role="alert" hidden class="text-red-700 bg-red-50 border border-red-200 rounded-xl p-3 font-bold text-sm"></p>
+                    <button type="submit" id="issue-btn" class="w-full bg-emerald-700 text-white font-bold text-lg py-4 rounded-xl hover:bg-emerald-800 shadow-lg transition flex justify-center items-center gap-3">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
                         </svg>
                         <span>إصدار الإشعار (طباعة / حفظ PDF / مشاركة واتساب)</span>
                     </button>
-                </div>
-            </form>
+                </form>
+            </section>
         </div>
     </main>
 
@@ -617,6 +584,7 @@
                 id: 'academic-delay',
                 group: 'الدراسي',
                 title: 'تأخر دراسي',
+                fileLabel: 'إشعار مستوى',
                 docTitle: 'إشعار ولي أمر طالب بالتأخر الدراسي',
                 fields: [
                     { id: 'period', label: 'الفترة التقويمية', type: 'select', options: ['الفترة الأولى', 'الفترة الثانية', 'منتصف الفصل', 'نهاية الفصل'] },
@@ -671,69 +639,163 @@
             root.classList.remove('measuring');
         }
 
-        /* ---------- النموذج الحالي (يُستبدل في المهمة 2) ---------- */
-        window.addEventListener('DOMContentLoaded', () => {
-            $('noticeDate').value = new Date().toLocaleDateString('ar-SA-u-ca-islamic-umalqura', { year: 'numeric', month: 'long', day: 'numeric' });
-        });
+        /* ---------- الواجهة ---------- */
+        const CLS = 'w-full border border-gray-300 rounded-xl p-3 outline-none focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 bg-white';
+        const hijriToday = () => new Date().toLocaleDateString('ar-SA-u-ca-islamic-umalqura', { year: 'numeric', month: 'long', day: 'numeric' });
+        let currentReport = null;
 
-        function updateSubjectNumbers() {
-            document.querySelectorAll('.subject-num').forEach((span, idx) => { span.innerText = idx + 1; });
+        const COMMON_FIELDS = [
+            { id: 'studentName', label: 'اسم الطالب (ثلاثي أو رباعي)', type: 'text', placeholder: 'مثال: محمد عبدالله محمد', wide: true },
+            { id: 'studentClass', label: 'الصف والفصل', type: 'text', placeholder: 'مثال: الأول الثانوي / 3', optional: true },
+            { id: 'noticeDate', label: 'تاريخ الإشعار', type: 'text', default: hijriToday },
+            { id: 'academicYear', label: 'العام الدراسي', type: 'text', default: '1448 هـ' },
+            { id: 'semester', label: 'الفصل الدراسي', type: 'select', options: ['الأول', 'الثاني'], optionLabel: (o) => 'الفصل الدراسي ' + o }
+        ];
+
+        function fieldEl(f) {
+            const wrap = document.createElement('div');
+            if (f.wide) wrap.className = 'md:col-span-2';
+            const label = document.createElement('label');
+            label.className = 'block text-sm font-bold text-gray-700 mb-1.5';
+            label.textContent = f.label + (f.optional ? ' (اختياري)' : '');
+            label.htmlFor = 'f-' + f.id;
+            wrap.appendChild(label);
+            let el;
+            if (f.type === 'select') {
+                el = document.createElement('select');
+                f.options.forEach((o) => { const op = document.createElement('option'); op.value = o; op.textContent = f.optionLabel ? f.optionLabel(o) : o; el.appendChild(op); });
+            } else if (f.type === 'textarea') {
+                el = document.createElement('textarea');
+                el.rows = 3;
+            } else if (f.type === 'subjects') {
+                el = document.createElement('div');
+                el.className = 'space-y-3';
+                el.appendChild(subjectRow(1, f.placeholder || 'اسم المقرر الدراسي (مثال: الرياضيات)'));
+                const add = document.createElement('button');
+                add.type = 'button';
+                add.className = 'text-sm bg-emerald-50 text-emerald-700 px-4 py-2 rounded-xl hover:bg-emerald-100 transition font-bold border border-emerald-200';
+                add.textContent = '+ إضافة مقرر آخر';
+                add.onclick = () => {
+                    const n = el.querySelectorAll('.subject-row').length;
+                    if (n >= 10) { showMessage('تم الوصول للحد الأقصى لعدد المواد (10 مقررات).'); return; }
+                    el.insertBefore(subjectRow(n + 1, 'اسم المقرر الدراسي...'), add);
+                };
+                el.appendChild(add);
+                el.id = 'f-' + f.id;
+                wrap.appendChild(el);
+                return wrap;
+            } else {
+                el = document.createElement('input');
+                el.type = 'text';
+            }
+            el.id = 'f-' + f.id;
+            if (f.type !== 'select') el.placeholder = f.placeholder || '';
+            el.className = CLS;
+            const d = typeof f.default === 'function' ? f.default() : f.default;
+            if (d !== undefined) el.value = d;
+            wrap.appendChild(el);
+            return wrap;
         }
 
-        function addSubjectField() {
-            const currentRows = document.querySelectorAll('.subject-row').length;
-            if (currentRows >= 10) {
-                alert("تم الوصول للحد الأقصى لعدد المواد (10 مقررات).");
-                return;
-            }
+        function subjectRow(n, placeholder) {
             const row = document.createElement('div');
             row.className = 'flex gap-2 subject-row items-center';
-            row.innerHTML = `
-                <span class="subject-num w-9 h-9 rounded-xl bg-emerald-100 text-emerald-800 font-bold flex items-center justify-center shrink-0">${currentRows + 1}</span>
-                <input type="text" placeholder="اسم المقرر الدراسي..." class="subject-input w-full border border-gray-300 rounded-xl p-3 outline-none focus:ring-2 focus:ring-emerald-600">
-                <button type="button" onclick="removeSubjectField(this)" class="px-4 py-3 bg-red-50 text-red-600 rounded-xl hover:bg-red-100 transition font-bold shrink-0">حذف</button>
-            `;
-            $('subjects-container').appendChild(row);
-        }
-
-        function removeSubjectField(btn) {
-            if (document.querySelectorAll('.subject-row').length <= 1) {
-                btn.parentElement.querySelector('.subject-input').value = '';
-                return;
-            }
-            btn.parentElement.remove();
-            updateSubjectNumbers();
-        }
-
-        async function printOrSavePDF() {
-            const studentName = $('studentName').value.trim();
-            if (!studentName) {
-                alert("الرجاء إدخال اسم الطالب أولاً.");
-                $('studentName').focus();
-                return;
-            }
-            const subjects = Array.from(document.querySelectorAll('.subject-input')).map((i) => i.value.trim()).filter(Boolean);
-            if (subjects.length === 0) {
-                alert("الرجاء إدخال مقرر دراسي واحد على الأقل.");
-                document.querySelector('.subject-input').focus();
-                return;
-            }
-            const v = {
-                academicYear: $('academicYear').value.trim() || '1448 هـ',
-                noticeDate: $('noticeDate').value.trim(),
-                semester: $('semester').value,
-                period: $('period').value,
-                subjects: subjects.join('\n')
+            row.innerHTML = '<span class="subject-num w-9 h-9 rounded-xl bg-emerald-100 text-emerald-800 font-bold flex items-center justify-center shrink-0"></span>' +
+                '<input type="text" class="subject-input ' + CLS + '">' +
+                '<button type="button" class="px-4 py-3 bg-red-50 text-red-600 rounded-xl hover:bg-red-100 transition font-bold shrink-0">حذف</button>';
+            row.querySelector('.subject-num').textContent = n;
+            row.querySelector('input').placeholder = placeholder;
+            row.querySelector('button').onclick = () => {
+                const box = row.parentElement;
+                if (box.querySelectorAll('.subject-row').length <= 1) { row.querySelector('input').value = ''; return; }
+                row.remove();
+                box.querySelectorAll('.subject-num').forEach((s, i) => { s.textContent = i + 1; });
             };
-            document.title = `إشعار_مستوى_${studentName.replace(/\s+/g, '_')}`;
+            return row;
+        }
 
+        function showMessage(text) {
+            const m = $('message');
+            m.textContent = text || '';
+            m.hidden = !text;
+        }
+
+        function showHome() {
+            currentReport = null;
+            $('report-view').hidden = true;
+            $('home').hidden = false;
+        }
+
+        function renderHome() {
+            const groups = [...new Set(REPORTS.map((r) => r.group))];
+            $('home-groups').replaceChildren(...groups.map((g) => {
+                const sec = document.createElement('section');
+                sec.dataset.group = g;
+                const h = document.createElement('h2');
+                h.className = 'text-sm font-extrabold text-gray-500 mb-3';
+                h.textContent = g;
+                const grid = document.createElement('div');
+                grid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-3';
+                REPORTS.filter((r) => r.group === g).forEach((r) => {
+                    const b = document.createElement('button');
+                    b.type = 'button';
+                    b.dataset.reportId = r.id;
+                    b.className = 'text-right bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-bold rounded-xl p-4 transition';
+                    b.textContent = r.title;
+                    b.onclick = () => openReport(r.id);
+                    grid.appendChild(b);
+                });
+                sec.append(h, grid);
+                return sec;
+            }));
+        }
+
+        function openReport(id) {
+            currentReport = REPORTS.find((r) => r.id === id);
+            $('report-title').textContent = currentReport.docTitle;
+            $('common-fields').replaceChildren(...COMMON_FIELDS.map(fieldEl));
+            $('report-fields').replaceChildren(...currentReport.fields.map(fieldEl));
+            showMessage('');
+            $('home').hidden = true;
+            $('report-view').hidden = false;
+            window.scrollTo(0, 0);
+        }
+
+        function collectValues(report) {
+            const v = {};
+            [...COMMON_FIELDS, ...report.fields].forEach((f) => {
+                const el = $('f-' + f.id);
+                v[f.id] = f.type === 'subjects'
+                    ? [...el.querySelectorAll('.subject-input')].map((i) => i.value.trim()).filter(Boolean).join('\n')
+                    : el.value.trim();
+            });
+            return v;
+        }
+
+        function firstMissing(report, v) {
+            return [...COMMON_FIELDS, ...report.fields].find((f) => !f.optional && !v[f.id]);
+        }
+
+        async function issue() {
+            const report = currentReport;
+            const v = collectValues(report);
+            const missing = firstMissing(report, v);
+            if (missing) { showMessage('الرجاء إدخال: ' + missing.label); const el = $('f-' + missing.id); (el.querySelector && el.querySelector('input') || el).focus(); return; }
+            showMessage('');
+            const per = report.fields.find((f) => f.perStudent);
+            const student = { name: v.studentName, cls: v.studentClass, detail: per ? v[per.id] : '' };
+            document.title = (report.fileLabel || report.title).replace(/\s+/g, '_') + '_' + student.name.replace(/\s+/g, '_');
             // التأكد من تحميل الخط قبل القياس والطباعة
             if (document.fonts && document.fonts.status !== 'loaded') {
                 try { await document.fonts.ready; } catch (e) {}
             }
-            renderAll(REPORTS[0], v, [{ name: studentName, cls: '', detail: '' }]);
+            renderAll(report, v, [student]);
             window.print();
         }
+
+        $('back-btn').onclick = showHome;
+        $('report-form').addEventListener('submit', (e) => { e.preventDefault(); issue(); });
+        renderHome();
     </script>
 </body>
 </html>

@@ -3,11 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>إشعار مستوى - مدرسة نعام</title>
+    <title>تقارير التوجيه الطلابي - مدرسة نعام</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
     <script>
-        tailwind.config = {
+        if (window.tailwind) tailwind.config = {
             theme: {
                 extend: {
                     fontFamily: { sans: ['Tajawal', 'sans-serif'] },
@@ -23,10 +23,13 @@
 
         /* =========================================================
            الوثيقة الرسمية: أبعاد ثابتة بالمليمتر (A4) + وحدات em
-           لا تعتمد على vh ولا على عرض الشاشة
+           لا تعتمد على vh ولا على عرض الشاشة. كل طالب = صفحة واحدة.
            ========================================================= */
-        #printable-document {
-            display: none;
+        #print-root { display: none; }
+        /* وضع القياس: يُعرض خارج الشاشة لحساب الملاءمة قبل الطباعة */
+        #print-root.measuring { display: block; position: fixed; left: -10000px; top: 0; visibility: hidden; }
+
+        .doc-page {
             --s: 1; /* معامل الملاءمة التلقائية */
             width: 210mm;
             height: 295mm; /* أقل من 297 لتفادي صفحة ثانية في أندرويد */
@@ -41,20 +44,14 @@
             overflow: hidden;
             break-inside: avoid;
             page-break-inside: avoid;
-            page-break-after: avoid;
+            break-after: page;
+            page-break-after: always;
         }
-        #printable-document * {
+        .doc-page:last-child { break-after: auto; page-break-after: auto; }
+        .doc-page * {
             box-sizing: border-box;
             -webkit-print-color-adjust: exact;
             print-color-adjust: exact;
-        }
-        /* وضع القياس: يُعرض خارج الشاشة لحساب الملاءمة قبل الطباعة */
-        #printable-document.measuring {
-            display: block;
-            position: fixed;
-            left: -10000px;
-            top: 0;
-            visibility: hidden;
         }
 
         .official-frame {
@@ -111,7 +108,7 @@
                 overflow: visible;
             }
             .no-print { display: none !important; }
-            #printable-document { display: block !important; }
+            #print-root { display: block !important; }
         }
     </style>
 </head>
@@ -191,20 +188,19 @@
         تم إعداد الموقع بواسطة الأستاذ <span class="font-bold text-emerald-700">فيصل مدخلي</span>
     </footer>
 
-    <!-- 3. الوثيقة الرسمية (تظهر عند الطباعة فقط) -->
-    <div id="printable-document">
-        <div class="official-frame">
-
-            <div>
-                <div class="doc-head">
-                    <div class="doc-head-side">
-                        <p>المملكة العربية السعودية</p>
-                        <p>وزارة التعليم</p>
-                        <p>الإدارة العامة للتعليم بمنطقة الرياض</p>
-                        <p>مدرسة ابتدائية ومتوسطة وثانوية نعام</p>
-                    </div>
-
-                    <div class="doc-head-mid">
+    <!-- 3. قالب الصفحة الرسمية: يُنسخ لكل طالب -->
+    <template id="page-tpl">
+        <div class="doc-page">
+            <div class="official-frame">
+                <div>
+                    <div class="doc-head">
+                        <div class="doc-head-side">
+                            <p>المملكة العربية السعودية</p>
+                            <p>وزارة التعليم</p>
+                            <p>الإدارة العامة للتعليم بمنطقة الرياض</p>
+                            <p>مدرسة ابتدائية ومتوسطة وثانوية نعام</p>
+                        </div>
+                        <div class="doc-head-mid">
                         <!-- شعار وزارة التعليم -->
                         <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" viewBox="0 0 540.9 411.1">
                           <defs>
@@ -565,68 +561,121 @@
                             <g class="cls-60"><rect class="cls-140" x="299.2" y="244.8" width="33" height="35.9" transform="translate(-94.8 277) rotate(-41.8)"/></g>
                           </g></g></g>
                         </svg>
+                        </div>
+                        <div class="doc-head-side doc-head-left">
+                            <p>التاريخ: <span data-f="date"></span></p>
+                            <p>العام الدراسي: <span data-f="year"></span></p>
+                            <p>المرفقات: لا يوجد</p>
+                        </div>
                     </div>
 
-                    <div class="doc-head-side doc-head-left">
-                        <p>التاريخ: <span id="doc-date"></span></p>
-                        <p>العام الدراسي: <span id="doc-header-year">1448 هـ</span></p>
-                        <p>المرفقات: لا يوجد</p>
+                    <div class="doc-title"><div class="badge-title" data-f="title"></div></div>
+
+                    <div class="doc-letter">
+                        <div class="doc-to">
+                            <div>المكرم ولي أمر الطالب / <span class="name" data-f="name"></span></div>
+                            <div>حفظه الله</div>
+                        </div>
+                        <p style="font-weight:700;">السلام عليكم ورحمة الله وبركاته، وبعد:</p>
+                        <div data-f="body"></div>
                     </div>
+
+                    <table class="official-table" data-f="table"><thead></thead><tbody></tbody></table>
+
+                    <p class="doc-closing" data-f="closing"></p>
                 </div>
 
-                <div class="doc-title">
-                    <div class="badge-title">إشعار ولي أمر طالب بالتأخر الدراسي</div>
-                </div>
-
-                <div class="doc-letter">
-                    <div class="doc-to">
-                        <div>المكرم ولي أمر الطالب / <span id="doc-student-name" class="name"></span></div>
-                        <div>حفظه الله</div>
+                <div class="doc-sign">
+                    <div>
+                        <p class="role">الموجه الطلابي</p>
+                        <p class="nm">أ. هزان العثمان</p>
                     </div>
-                    <p style="font-weight:700;">السلام عليكم ورحمة الله وبركاته، وبعد:</p>
-                    <p>
-                        انطلاقاً من مبدأ الشراكة التربوية والتعليمية الفاعلة بين الأسرة والمدرسة، وحرصاً من إدارة المدرسة والتوجيه الطلابي على متابعة المسيرة التعليمية لابنكم والارتقاء بمستواه؛ نود إشعاركم بأنه قد لوحظ <span class="hl" style="text-decoration:underline;">تأخر دراسي</span> في مستوى التحصيل العلمي لابنكم خلال <span id="doc-period" class="hl"></span> من الفصل الدراسي <span id="doc-semester" class="hl"></span> للعام الدراسي <span id="doc-year" class="hl"></span>، وذلك في المقررات الدراسية الموضحة في الجدول أدناه:
-                    </p>
-                </div>
-
-                <table class="official-table">
-                    <thead>
-                        <tr>
-                            <th style="width: 18%;">م</th>
-                            <th style="width: 82%;">المقرر الدراسي</th>
-                        </tr>
-                    </thead>
-                    <tbody id="doc-subjects-body"></tbody>
-                </table>
-
-                <p class="doc-closing">
-                    لذا نأمل منكم التكرم بمتابعة الطالب وحثه على مضاعفة الجهد والمذاكرة المستمرة، والتعاون والتواصل مع التوجيه الطلابي بالمدرسة لوضع الخطط العلاجية المناسبة لتجاوز هذا التأخر الدراسي، شاكرين ومقدرين لكم كريم اهتمامكم وحسن تعاونكم.
-                </p>
-            </div>
-
-            <div class="doc-sign">
-                <div>
-                    <p class="role">الموجه الطلابي</p>
-                    <p class="nm">أ. هزان العثمان</p>
-                </div>
-                <div>
-                    <p class="role">مدير المدرسة</p>
-                    <p class="nm">أ. زيد آل داود</p>
+                    <div>
+                        <p class="role">مدير المدرسة</p>
+                        <p class="nm">أ. زيد آل داود</p>
+                    </div>
                 </div>
             </div>
-
         </div>
-    </div>
+    </template>
+
+    <div id="print-root"></div>
 
     <script>
         const $ = (id) => document.getElementById(id);
 
-        // 1. التاريخ الهجري الافتراضي (أم القرى)
+        /* ---------- أدوات النص ---------- */
+        const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const hl = (s) => '<span class="hl">' + esc(s) + '</span>';
+        const lines = (s) => String(s || '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+
+        /* ---------- تعريف التقارير ----------
+           كل تقرير: id, group, title, docTitle, fields[], body(v,s), table?(v,s), closing(v,s)
+           v = قيم النموذج، s = الطالب {name, cls, detail} */
+        const REPORTS = [
+            {
+                id: 'academic-delay',
+                group: 'الدراسي',
+                title: 'تأخر دراسي',
+                docTitle: 'إشعار ولي أمر طالب بالتأخر الدراسي',
+                fields: [
+                    { id: 'period', label: 'الفترة التقويمية', type: 'select', options: ['الفترة الأولى', 'الفترة الثانية', 'منتصف الفصل', 'نهاية الفصل'] },
+                    { id: 'subjects', label: 'المقررات التي لوحظ فيها تأخر دراسي', type: 'subjects' }
+                ],
+                body: (v) => [
+                    'انطلاقاً من مبدأ الشراكة التربوية والتعليمية الفاعلة بين الأسرة والمدرسة، وحرصاً من إدارة المدرسة والتوجيه الطلابي على متابعة المسيرة التعليمية لابنكم والارتقاء بمستواه؛ نود إشعاركم بأنه قد لوحظ <span class="hl" style="text-decoration:underline;">تأخر دراسي</span> في مستوى التحصيل العلمي لابنكم خلال ' + hl(v.period) + ' من الفصل الدراسي ' + hl(v.semester) + ' للعام الدراسي ' + hl(v.academicYear) + '، وذلك في المقررات الدراسية الموضحة في الجدول أدناه:'
+                ],
+                table: (v) => ({ head: ['م', 'المقرر الدراسي'], rows: lines(v.subjects).map((x, i) => [String(i + 1), x]) }),
+                closing: () => 'لذا نأمل منكم التكرم بمتابعة الطالب وحثه على مضاعفة الجهد والمذاكرة المستمرة، والتعاون والتواصل مع التوجيه الطلابي بالمدرسة لوضع الخطط العلاجية المناسبة لتجاوز هذا التأخر الدراسي، شاكرين ومقدرين لكم كريم اهتمامكم وحسن تعاونكم.'
+            }
+        ];
+
+        /* ---------- بناء الصفحة الرسمية لطالب ---------- */
+        function buildPage(report, v, student) {
+            const page = $('page-tpl').content.firstElementChild.cloneNode(true);
+            const f = (k) => page.querySelector('[data-f="' + k + '"]');
+            f('date').textContent = v.noticeDate || '';
+            f('year').textContent = v.academicYear || '';
+            f('title').textContent = report.docTitle;
+            f('name').textContent = student.name + (student.cls ? ' (' + student.cls + ')' : '');
+            f('body').innerHTML = report.body(v, student).map((p) => '<p>' + p + '</p>').join('');
+            const tbl = f('table');
+            const t = report.table ? report.table(v, student) : null;
+            if (t && t.rows.length) {
+                const trs = (cells, tag) => '<tr>' + cells.map((c, i) => '<' + tag + (tag === 'th' ? ' style="width:' + (i === 0 ? 18 : 82 / Math.max(1, cells.length - 1)) + '%;"' : '') + '>' + esc(c) + '</' + tag + '>').join('') + '</tr>';
+                tbl.querySelector('thead').innerHTML = trs(t.head, 'th');
+                tbl.querySelector('tbody').innerHTML = t.rows.map((r) => trs(r, 'td')).join('');
+            } else {
+                tbl.remove();
+            }
+            f('closing').innerHTML = report.closing(v, student);
+            return page;
+        }
+
+        /* ---------- ملاءمة المحتوى داخل صفحة A4 واحدة (يصغّر الخط فقط عند الحاجة) ---------- */
+        function fitPage(page) {
+            const frame = page.querySelector('.official-frame');
+            let s = 1;
+            page.style.setProperty('--s', s);
+            while (s > 0.4 && frame.scrollHeight > frame.clientHeight + 1) {
+                s = +(s - 0.02).toFixed(2);
+                page.style.setProperty('--s', s);
+            }
+        }
+
+        function renderAll(report, v, students) {
+            const root = $('print-root');
+            root.replaceChildren(...students.map((s) => buildPage(report, v, s)));
+            root.classList.add('measuring');
+            root.querySelectorAll('.doc-page').forEach(fitPage);
+            root.classList.remove('measuring');
+        }
+
+        /* ---------- النموذج الحالي (يُستبدل في المهمة 2) ---------- */
         window.addEventListener('DOMContentLoaded', () => {
             $('noticeDate').value = new Date().toLocaleDateString('ar-SA-u-ca-islamic-umalqura', { year: 'numeric', month: 'long', day: 'numeric' });
         });
 
-        // 2. إضافة وحذف حقول المواد
         function updateSubjectNumbers() {
             document.querySelectorAll('.subject-num').forEach((span, idx) => { span.innerText = idx + 1; });
         }
@@ -656,21 +705,6 @@
             updateSubjectNumbers();
         }
 
-        // 3. ملاءمة المحتوى تلقائياً داخل صفحة A4 واحدة (يصغّر الخط فقط عند كثرة المقررات)
-        function fitToPage() {
-            const doc = $('printable-document');
-            const frame = doc.querySelector('.official-frame');
-            doc.classList.add('measuring');
-            let s = 1;
-            doc.style.setProperty('--s', s);
-            while (s > 0.55 && frame.scrollHeight > frame.clientHeight + 1) {
-                s = +(s - 0.02).toFixed(2);
-                doc.style.setProperty('--s', s);
-            }
-            doc.classList.remove('measuring');
-        }
-
-        // 4. تعبئة الوثيقة ثم الطباعة / الحفظ / المشاركة
         async function printOrSavePDF() {
             const studentName = $('studentName').value.trim();
             if (!studentName) {
@@ -678,45 +712,26 @@
                 $('studentName').focus();
                 return;
             }
-
-            const activeSubjects = Array.from(document.querySelectorAll('.subject-input'))
-                .map(inp => inp.value.trim()).filter(Boolean);
-            if (activeSubjects.length === 0) {
+            const subjects = Array.from(document.querySelectorAll('.subject-input')).map((i) => i.value.trim()).filter(Boolean);
+            if (subjects.length === 0) {
                 alert("الرجاء إدخال مقرر دراسي واحد على الأقل.");
                 document.querySelector('.subject-input').focus();
                 return;
             }
-
-            const yearVal = $('academicYear').value.trim() || '1448 هـ';
-
-            $('doc-student-name').textContent = studentName;
-            $('doc-year').textContent = yearVal;
-            $('doc-header-year').textContent = yearVal;
-            $('doc-date').textContent = $('noticeDate').value.trim();
-            $('doc-semester').textContent = $('semester').value;
-            $('doc-period').textContent = $('period').value;
-
-            // اسم الملف عند الحفظ أو المشاركة
+            const v = {
+                academicYear: $('academicYear').value.trim() || '1448 هـ',
+                noticeDate: $('noticeDate').value.trim(),
+                semester: $('semester').value,
+                period: $('period').value,
+                subjects: subjects.join('\n')
+            };
             document.title = `إشعار_مستوى_${studentName.replace(/\s+/g, '_')}`;
-
-            const tbody = $('doc-subjects-body');
-            tbody.replaceChildren();
-            activeSubjects.forEach((subject, idx) => {
-                const tr = document.createElement('tr');
-                const n = document.createElement('td');
-                const t = document.createElement('td');
-                n.textContent = idx + 1;
-                t.textContent = subject;
-                tr.append(n, t);
-                tbody.appendChild(tr);
-            });
 
             // التأكد من تحميل الخط قبل القياس والطباعة
             if (document.fonts && document.fonts.status !== 'loaded') {
                 try { await document.fonts.ready; } catch (e) {}
             }
-
-            fitToPage();
+            renderAll(REPORTS[0], v, [{ name: studentName, cls: '', detail: '' }]);
             window.print();
         }
     </script>

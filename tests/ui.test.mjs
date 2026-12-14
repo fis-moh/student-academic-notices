@@ -59,3 +59,25 @@ test('reopening a report clears the previous values', withPage(async (page) => {
   assert.equal(await page.locator('#f-studentName').inputValue(), '');
   assert.equal(await page.locator('#f-subjects .subject-input').first().inputValue(), '');
 }));
+
+test('text too long for one page is refused with a message, never clipped', withPage(async (page) => {
+  await page.evaluate(() => openReport('behavior'));
+  await page.locator('#f-studentName').fill('سالم أحمد');
+  await page.locator('#f-incidentDate').fill('1448/6/12 هـ');
+  await page.locator('#f-incident').fill('وصف طويل جداً للمخالفة. '.repeat(400));
+  await page.locator('#f-action').fill('إجراء');
+  await page.locator('#issue-btn').click();
+  assert.ok((await page.locator('#message').innerText()).includes('صفحة واحدة'));
+  assert.equal(await prints(page), 0);
+}));
+
+test('a normal-length behavior letter still prints', withPage(async (page) => {
+  await page.evaluate(() => openReport('behavior'));
+  await page.locator('#f-studentName').fill('سالم أحمد');
+  await page.locator('#f-incidentDate').fill('1448/6/12 هـ');
+  await page.locator('#f-incident').fill('وصف قصير للمخالفة.');
+  await page.locator('#f-action').fill('إجراء');
+  await page.locator('#issue-btn').click();
+  await page.waitForFunction(() => window.__prints === 1);
+  assert.equal(await pages(page), 1);
+}));

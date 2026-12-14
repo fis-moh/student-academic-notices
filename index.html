@@ -758,18 +758,20 @@
             const frame = page.querySelector('.official-frame');
             let s = 1;
             page.style.setProperty('--s', s);
-            while (s > 0.4 && frame.scrollHeight > frame.clientHeight + 1) {
+            while (s > 0.55 && frame.scrollHeight > frame.clientHeight + 1) {
                 s = +(s - 0.02).toFixed(2);
                 page.style.setProperty('--s', s);
             }
+            return frame.scrollHeight <= frame.clientHeight + 1;
         }
 
         function renderAll(report, v, students) {
             const root = $('print-root');
             root.replaceChildren(...students.map((s) => buildPage(report, v, s)));
             root.classList.add('measuring');
-            root.querySelectorAll('.doc-page').forEach(fitPage);
+            const overflowing = [...root.querySelectorAll('.doc-page')].map((p, i) => (fitPage(p) ? -1 : i)).filter((i) => i >= 0);
             root.classList.remove('measuring');
+            return overflowing.map((i) => students[i]); // الطلاب الذين لا يتسع خطابهم في صفحة واحدة
         }
 
         /* ---------- الواجهة ---------- */
@@ -1001,7 +1003,12 @@
             if (document.fonts && document.fonts.status !== 'loaded') {
                 try { await document.fonts.ready; } catch (e) {}
             }
-            renderAll(report, v, students);
+            const tooLong = renderAll(report, v, students);
+            if (tooLong.length) {
+                $('print-root').replaceChildren();
+                showMessage('النص طويل ولا يتسع في صفحة واحدة' + (tooLong.length === 1 && students.length === 1 ? '' : ' للطالب: ' + tooLong[0].name) + '. الرجاء اختصار الوصف أو الإجراء ثم المحاولة مرة أخرى.');
+                return;
+            }
             window.print();
         }
 

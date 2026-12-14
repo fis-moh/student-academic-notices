@@ -870,10 +870,10 @@
 
         function batchRow(st) {
             const row = document.createElement('div');
-            row.className = 'batch-row flex gap-2 items-center';
+            row.className = 'batch-row flex flex-wrap gap-2 items-center border border-gray-200 rounded-xl p-2 bg-gray-50';
             const mk = (cls, ph, val, hidden) => {
                 const i = document.createElement('input');
-                i.type = 'text'; i.className = cls + ' ' + CLS; i.placeholder = ph; i.value = val || ''; i.hidden = !!hidden;
+                i.type = 'text'; i.className = cls + ' min-w-0 ' + CLS; i.placeholder = ph; i.value = val || ''; i.hidden = !!hidden;
                 return i;
             };
             const pf = perField();
@@ -882,7 +882,11 @@
             del.className = 'px-3 py-3 bg-red-50 text-red-600 rounded-xl hover:bg-red-100 transition font-bold shrink-0';
             del.textContent = 'حذف';
             del.onclick = () => row.remove();
-            row.append(mk('b-name', 'اسم الطالب', st.name), mk('b-cls', 'الصف والفصل', st.cls), mk('b-detail', pf ? pf.label : '', st.detail, !pf), del);
+            const name = mk('b-name', 'اسم الطالب', st.name);
+            name.className += ' w-full sm:w-auto sm:flex-[2]';
+            const cls = mk('b-cls', 'الصف والفصل', st.cls), det = mk('b-detail', pf ? pf.label : '', st.detail, !pf);
+            cls.className += ' flex-1'; det.className += ' flex-1';
+            row.append(name, cls, det, del);
             return row;
         }
 

@@ -62,3 +62,26 @@ test('shared fields survive toggling modes; single mode needs the name again', w
   assert.equal(await page.locator('#f-studentName').isVisible(), true);
   assert.equal(await page.locator('#batch-panel').isVisible(), false);
 }));
+
+test('batch row missing the required per-student detail is reported by name', withPage(async (page) => {
+  await page.evaluate(() => openReport('absence'));
+  await page.locator('#mode-batch').click();
+  await page.locator('#batch-paste').fill('أحمد\tأول/1\tالأحد\nسالم\tأول/2');
+  await page.locator('#batch-load').click();
+  await page.locator('#issue-btn').click();
+  const msg = await page.locator('#message').innerText();
+  assert.ok(msg.includes('سالم') && !msg.includes('أحمد'));
+  assert.equal(await page.evaluate(() => window.__prints), 0);
+}));
+
+test('batch absence prints each student detail on their own page only', withPage(async (page) => {
+  await page.evaluate(() => openReport('absence'));
+  await page.locator('#mode-batch').click();
+  await page.locator('#batch-paste').fill('أحمد\tأول/1\tالأحد\nسالم\tأول/2\tالثلاثاء');
+  await page.locator('#batch-load').click();
+  await page.locator('#issue-btn').click();
+  await page.waitForFunction(() => window.__prints === 1);
+  const [a, b] = await page.locator('#print-root .doc-page').allInnerTexts();
+  assert.ok(a.includes('أحمد') && a.includes('الأحد') && !a.includes('الثلاثاء'));
+  assert.ok(b.includes('سالم') && b.includes('الثلاثاء') && !b.includes('الأحد'));
+}));

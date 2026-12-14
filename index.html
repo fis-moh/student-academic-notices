@@ -135,8 +135,21 @@
                     <h2 id="report-title" class="text-xl font-extrabold text-emerald-800"></h2>
                     <button type="button" id="back-btn" class="text-sm bg-gray-100 text-gray-700 px-4 py-2 rounded-xl hover:bg-gray-200 transition font-bold shrink-0">→ كل التقارير</button>
                 </div>
+                <div class="flex gap-2 mb-6" role="tablist">
+                    <button type="button" id="mode-single" class="flex-1 py-2.5 rounded-xl font-bold border transition">طالب واحد</button>
+                    <button type="button" id="mode-batch" class="flex-1 py-2.5 rounded-xl font-bold border transition">عدة طلاب</button>
+                </div>
                 <form id="report-form" class="space-y-6" novalidate>
                     <div id="common-fields" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+                    <div id="batch-panel" hidden class="space-y-3">
+                        <label class="block text-sm font-bold text-gray-700" for="batch-paste">ألصق قائمة الطلاب (سطر لكل طالب: الاسم، ثم الصف والفصل، ثم التفصيل — بينها Tab أو |)</label>
+                        <textarea id="batch-paste" rows="4" class="w-full border border-gray-300 rounded-xl p-3 outline-none focus:ring-2 focus:ring-emerald-600 bg-white" placeholder="يمكنك نسخ الأعمدة من Excel أو Google Sheets وإلصاقها هنا"></textarea>
+                        <div class="flex gap-2">
+                            <button type="button" id="batch-load" class="text-sm bg-emerald-50 text-emerald-700 px-4 py-2 rounded-xl hover:bg-emerald-100 transition font-bold border border-emerald-200">إضافة القائمة إلى الجدول</button>
+                            <button type="button" id="batch-add" class="text-sm bg-gray-100 text-gray-700 px-4 py-2 rounded-xl hover:bg-gray-200 transition font-bold">+ طالب</button>
+                        </div>
+                        <div id="batch-table" class="space-y-2"></div>
+                    </div>
                     <div id="report-fields" class="space-y-5 pt-5 border-t border-gray-100"></div>
                     <p id="message" role="alert" hidden class="text-red-700 bg-red-50 border border-red-200 rounded-xl p-3 font-bold text-sm"></p>
                     <button type="submit" id="issue-btn" class="w-full bg-emerald-700 text-white font-bold text-lg py-4 rounded-xl hover:bg-emerald-800 shadow-lg transition flex justify-center items-center gap-3">
@@ -645,8 +658,8 @@
         let currentReport = null;
 
         const COMMON_FIELDS = [
-            { id: 'studentName', label: 'اسم الطالب (ثلاثي أو رباعي)', type: 'text', placeholder: 'مثال: محمد عبدالله محمد', wide: true },
-            { id: 'studentClass', label: 'الصف والفصل', type: 'text', placeholder: 'مثال: الأول الثانوي / 3', optional: true },
+            { id: 'studentName', label: 'اسم الطالب (ثلاثي أو رباعي)', type: 'text', placeholder: 'مثال: محمد عبدالله محمد', wide: true, single: true },
+            { id: 'studentClass', label: 'الصف والفصل', type: 'text', placeholder: 'مثال: الأول الثانوي / 3', optional: true, single: true },
             { id: 'noticeDate', label: 'تاريخ الإشعار', type: 'text', default: hijriToday },
             { id: 'academicYear', label: 'العام الدراسي', type: 'text', default: '1448 هـ' },
             { id: 'semester', label: 'الفصل الدراسي', type: 'select', options: ['الأول', 'الثاني'], optionLabel: (o) => 'الفصل الدراسي ' + o }
@@ -654,6 +667,7 @@
 
         function fieldEl(f) {
             const wrap = document.createElement('div');
+            if (f.single || f.perStudent) wrap.dataset.single = '1';
             if (f.wide) wrap.className = 'md:col-span-2';
             const label = document.createElement('label');
             label.className = 'block text-sm font-bold text-gray-700 mb-1.5';
@@ -714,6 +728,65 @@
             return row;
         }
 
+        /* ---------- عدة طلاب ---------- */
+        let mode = 'single';
+
+        function parseStudents(text) {
+            const seen = new Set();
+            const out = [];
+            String(text || '').split(/\r?\n/).forEach((line) => {
+                const p = line.split(/\t| \| /).map((x) => x.trim());
+                if (!p[0]) return;
+                const st = { name: p[0], cls: p[1] || '', detail: p[2] || '' };
+                const key = JSON.stringify(st);
+                if (seen.has(key)) return;
+                seen.add(key);
+                out.push(st);
+            });
+            return out;
+        }
+
+        const perField = () => currentReport && currentReport.fields.find((f) => f.perStudent);
+
+        function batchRow(st) {
+            const row = document.createElement('div');
+            row.className = 'batch-row flex gap-2 items-center';
+            const mk = (cls, ph, val, hidden) => {
+                const i = document.createElement('input');
+                i.type = 'text'; i.className = cls + ' ' + CLS; i.placeholder = ph; i.value = val || ''; i.hidden = !!hidden;
+                return i;
+            };
+            const pf = perField();
+            const del = document.createElement('button');
+            del.type = 'button';
+            del.className = 'px-3 py-3 bg-red-50 text-red-600 rounded-xl hover:bg-red-100 transition font-bold shrink-0';
+            del.textContent = 'حذف';
+            del.onclick = () => row.remove();
+            row.append(mk('b-name', 'اسم الطالب', st.name), mk('b-cls', 'الصف والفصل', st.cls), mk('b-detail', pf ? pf.label : '', st.detail, !pf), del);
+            return row;
+        }
+
+        function addBatchRows(list) {
+            const t = $('batch-table');
+            list.forEach((st) => t.appendChild(batchRow(st)));
+        }
+
+        function batchStudents() {
+            return [...$('batch-table').querySelectorAll('.batch-row')]
+                .map((r) => ({ name: r.querySelector('.b-name').value.trim(), cls: r.querySelector('.b-cls').value.trim(), detail: r.querySelector('.b-detail').value.trim() }))
+                .filter((s) => s.name);
+        }
+
+        function setMode(m) {
+            mode = m;
+            const batch = m === 'batch';
+            $('batch-panel').hidden = !batch;
+            document.querySelectorAll('#report-form [data-single]').forEach((w) => { w.hidden = batch; });
+            const on = 'bg-emerald-700 text-white border-emerald-700', off = 'bg-white text-gray-700 border-gray-300';
+            $('mode-single').className = 'flex-1 py-2.5 rounded-xl font-bold border transition ' + (batch ? off : on);
+            $('mode-batch').className = 'flex-1 py-2.5 rounded-xl font-bold border transition ' + (batch ? on : off);
+        }
+
         function showMessage(text) {
             const m = $('message');
             m.textContent = text || '';
@@ -755,6 +828,9 @@
             $('report-title').textContent = currentReport.docTitle;
             $('common-fields').replaceChildren(...COMMON_FIELDS.map(fieldEl));
             $('report-fields').replaceChildren(...currentReport.fields.map(fieldEl));
+            $('batch-table').replaceChildren();
+            $('batch-paste').value = '';
+            setMode('single');
             showMessage('');
             $('home').hidden = true;
             $('report-view').hidden = false;
@@ -773,7 +849,8 @@
         }
 
         function firstMissing(report, v) {
-            return [...COMMON_FIELDS, ...report.fields].find((f) => !f.optional && !v[f.id]);
+            const batch = mode === 'batch';
+            return [...COMMON_FIELDS, ...report.fields].find((f) => !f.optional && !v[f.id] && !(batch && (f.single || f.perStudent)));
         }
 
         async function issue() {
@@ -782,17 +859,32 @@
             const missing = firstMissing(report, v);
             if (missing) { showMessage('الرجاء إدخال: ' + missing.label); const el = $('f-' + missing.id); (el.querySelector && el.querySelector('input') || el).focus(); return; }
             showMessage('');
-            const per = report.fields.find((f) => f.perStudent);
-            const student = { name: v.studentName, cls: v.studentClass, detail: per ? v[per.id] : '' };
-            document.title = (report.fileLabel || report.title).replace(/\s+/g, '_') + '_' + student.name.replace(/\s+/g, '_');
+            let students;
+            if (mode === 'batch') {
+                students = batchStudents();
+                if (!students.length) { showMessage('الرجاء إضافة طالب واحد على الأقل إلى الجدول.'); return; }
+                const pf = perField();
+                const bad = pf && !pf.optional && students.find((s) => !s.detail);
+                if (bad) { showMessage('الرجاء إدخال «' + pf.label + '» للطالب: ' + bad.name); return; }
+                document.title = (report.fileLabel || report.title).replace(/\s+/g, '_') + '_' + students.length + '_طلاب';
+            } else {
+                const per = report.fields.find((f) => f.perStudent);
+                const student = { name: v.studentName, cls: v.studentClass, detail: per ? v[per.id] : '' };
+                students = [student];
+                document.title = (report.fileLabel || report.title).replace(/\s+/g, '_') + '_' + student.name.replace(/\s+/g, '_');
+            }
             // التأكد من تحميل الخط قبل القياس والطباعة
             if (document.fonts && document.fonts.status !== 'loaded') {
                 try { await document.fonts.ready; } catch (e) {}
             }
-            renderAll(report, v, [student]);
+            renderAll(report, v, students);
             window.print();
         }
 
+        $('mode-single').onclick = () => setMode('single');
+        $('mode-batch').onclick = () => setMode('batch');
+        $('batch-load').onclick = () => { addBatchRows(parseStudents($('batch-paste').value)); $('batch-paste').value = ''; };
+        $('batch-add').onclick = () => addBatchRows([{ name: '', cls: '', detail: '' }]);
         $('back-btn').onclick = showHome;
         $('report-form').addEventListener('submit', (e) => { e.preventDefault(); issue(); });
         renderHome();

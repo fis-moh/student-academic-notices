@@ -25,7 +25,7 @@ for (const [id, smp] of Object.entries(SAMPLES)) {
   test(`${id}: one A4 page with its values, title and signatures`, withPage(async (page) => {
     await render(page, id, smp.v, { ...S1, detail: smp.detail });
     const text = await pageText(page);
-    const title = await page.locator('#print-root .badge-title').innerText();
+    const title = await page.locator('#print-root [data-f="title"]').innerText();
     assert.ok(title.length > 5);
     for (const s of [S1.name, ...smp.expect, ...SIGS]) assert.ok(text.includes(s), s);
     assert.equal(await page.locator('#print-root .doc-page').count(), 1);
@@ -65,7 +65,7 @@ test('longest realistic inputs stay on one readable page', withPage(async (page)
     await render(page, id, v, { ...S1, detail });
     const fit = await page.evaluate(() => {
       const root = document.getElementById('print-root'); root.classList.add('measuring');
-      const p = root.querySelector('.doc-page'), f = p.querySelector('.official-frame');
+      const p = root.querySelector('.doc-page'), f = p.querySelector('.official-frame, .cert-frame');
       const r = { fits: f.scrollHeight <= f.clientHeight + 1, s: parseFloat(p.style.getPropertyValue('--s')) };
       root.classList.remove('measuring'); return r;
     });

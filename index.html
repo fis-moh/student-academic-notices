@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>تقارير التوجيه الطلابي - مدرسة نعام</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&display=swap" rel="stylesheet">
     <script>
         if (window.tailwind) tailwind.config = {
             theme: {
@@ -96,6 +96,9 @@
            شهادة الشكر والتقدير (ثلاثة تصاميم) — غير رسمية
            ========================================================= */
         .cert-frame { position: relative; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; padding: 11mm 13mm 9mm; overflow: hidden; background: var(--bg); color: var(--ink); --bg: #fff; --ink: #1f2937; --c1: #064e3b; --c2: #b8892b; --c3: #ecfdf5; }
+        /* خطوط الشهادة: أميري للنص، ورقعة للعنوان والاسم */
+        .cert-frame, .cert-frame * { font-family: 'Amiri', 'Tajawal', serif; }
+        .cert-title, .cert-name { font-family: 'Aref Ruqaa', 'Amiri', 'Tajawal', serif !important; }
         .cert-frame > * { position: relative; z-index: 1; }
         .cert-frame > .cert-deco { position: absolute; z-index: 0; inset: 0; }
         .cert-deco i { position: absolute; display: block; }
@@ -1268,6 +1271,10 @@
             // التأكد من تحميل الخط قبل القياس والطباعة
             if (document.fonts && document.fonts.status !== 'loaded') {
                 try { await document.fonts.ready; } catch (e) {}
+            }
+            if (report.cert) {
+                // تحميل خطوط الشهادة قبل القياس حتى تُحسب الملاءمة بالخط الفعلي
+                try { await Promise.all([document.fonts.load('400 1em Amiri', 'شهادة'), document.fonts.load('700 1em Amiri', 'شهادة'), document.fonts.load('700 1em "Aref Ruqaa"', 'شهادة')]); } catch (e) {}
             }
             const tooLong = renderAll(report, v, students);
             if (tooLong.length) {
